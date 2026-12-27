@@ -4,6 +4,12 @@ Upload a supplier invoice or receipt, check what the AI read from it, fix anythi
 
 Built for a fictional company, Northstar Facilities B.V. The app combines Azure document extraction, an independent AI cross-check, fixed finance rules and a human decision. **AI suggests, rules check, a person decides.**
 
+## The problem
+
+Northstar buys cleaning, maintenance, electrical and plumbing services from suppliers across the EU. Maya, in finance, receives invoices and employee receipts as PDFs, scans and phone photos, in English, Dutch, German or French. For each one she has to identify it, confirm the key values, check VAT and totals, and choose an accounting code by hand.
+
+The app prepares that review for her. It does not approve anything by itself.
+
 ## Features
 
 - Reads PDF, PNG and JPEG invoices and receipts (up to 4 MB), including English, Dutch, German and French samples
@@ -13,6 +19,7 @@ Built for a fictional company, Northstar Facilities B.V. The app combines Azure 
 - Suggests an accounting (general ledger) code, which you can override
 - Lets you correct fields, then approve or reject
 - Drafts a correction email to the supplier (it never sends anything)
+- Keeps a review history, and lets you delete entries
 - Protects the API with a shared password when one is configured
 
 ## How it works
@@ -52,6 +59,13 @@ A document ends up **ready** (no errors) or **needs review** (at least one error
 Receipts have a shorter rule set: merchant, date, currency, total and VAT are required, and totals must add up.
 
 The VAT check validates format and checksum only. It does not confirm that a business is registered.
+
+## Design decisions
+
+- **Models gather evidence, code decides policy, a person decides the outcome.** Rules are plain Python, so they can be read and give the same result every time.
+- **Document Intelligence comes first.** It returns typed fields with confidence scores. The language model fills gaps and does not overrule it.
+- **The pipeline is a chain of separate steps**, so one can be added, swapped or removed without rewriting the others.
+- **Azure details stay at the edges.** Adapters translate provider responses before the business code sees them.
 
 ## Tech stack
 
@@ -140,6 +154,24 @@ More detail: [architecture](docs/architecture.md) and [API and pipeline](docs/ap
 - No email sending or accounting-system integration.
 - AI output can be wrong, so every document needs a human decision.
 
-## Credits
+## Going to production
 
-Based on the [Datalumina Invoice Review tutorial](https://learn.datalumina.com/docs/invoice-review).
+This is a teaching project, not a finished accounts-payable product. The tutorial suggests these upgrades:
+
+1. Host the frontend and backend separately.
+2. Replace SQLite with PostgreSQL and add database migrations.
+3. Give each user their own sign-in, with roles and an audit trail (for example Microsoft Entra ID).
+4. Separate staging from production, with automated deployments and versioned images.
+
+## Learn how it was built
+
+This project follows the [Invoice Review tutorial](https://learn.datalumina.com/docs/invoice-review) by Dave Ebbelaar at Datalumina, which builds it in this order:
+
+1. Client brief, sample documents and architecture
+2. Azure setup: account, CLI, AI Foundry and Document Intelligence
+3. Backend: extraction, data models and the language model service
+4. Pipeline: classification, chaining the steps and accounting codes
+5. Application: API, frontend and the review loop
+6. Deployment: container, Azure Container Apps, operations and clean-up
+
+The tutorial's starting code and finished version are in [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review).
